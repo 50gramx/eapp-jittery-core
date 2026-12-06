@@ -60,6 +60,7 @@ void main() {
     test('resolves design-kit metadata for built-in kits', () {
       final carbon = DesignKitRegistry.resolveMetadata('carbon');
       final epnCarbon = DesignKitRegistry.resolveMetadata('epn-carbon');
+      final fifty = DesignKitRegistry.resolveMetadata('50gramx');
       final level = DesignKitRegistry.resolveMetadata('level');
 
       expect(carbon.id, 'carbon');
@@ -67,7 +68,9 @@ void main() {
       expect(carbon.sourcePackage, '@carbon/themes');
       expect(carbon.conformanceLevel, DesignKitConformanceLevel.tokenComplete);
 
-      expect(epnCarbon.id, 'epn-carbon');
+      // epn-carbon is retired into the 50GRAMx kit and kept as an alias.
+      expect(epnCarbon.id, '50gramx');
+      expect(fifty.id, '50gramx');
       expect(epnCarbon.parentKitId, 'carbon');
       expect(epnCarbon.hasBrandOverrides, isTrue);
 
@@ -84,7 +87,17 @@ void main() {
       );
 
       expect(pureCarbon.accent, const Color(0xFF0F62FE));
-      expect(brandedCarbon.accent, const Color(0xFF6F4FA1));
+      expect(brandedCarbon.accent, const Color(0xFFA4451E));
+      expect(brandedCarbon, isA<CarbonTokens>());
+      expect(brandedCarbon.radiusMedium, 8);
+      expect(pureCarbon.radiusMedium, 2);
+      expect(brandedCarbon.fontFamily, JitteryFonts.inter);
+      expect(pureCarbon.fontFamily, JitteryFonts.plexSans);
+      expect(
+        DesignTokens.resolveForContract('50gramx', Brightness.dark).onAccent,
+        const Color(0xFF1C1A17),
+      );
+      expect(pureCarbon.onAccent, const Color(0xFFFFFFFF));
       expect(DesignKitRegistry.resolveId('ibm-carbon'), 'carbon');
       expect(DesignKitRegistry.resolveId('unknown-kit'), 'level');
     });
@@ -113,7 +126,7 @@ void main() {
           final style = tokens.resolveTypeStyle(name);
           expect(
             style.fontFamily,
-            name.startsWith('code') ? 'IBM Plex Mono' : 'IBM Plex Sans',
+            name.startsWith('code') ? JitteryFonts.plexMono : JitteryFonts.plexSans,
             reason: name,
           );
           expect(style.fontSize, isNotNull, reason: name);
@@ -124,7 +137,7 @@ void main() {
         expect(tokens.resolveTypeStyle('headline6').fontSize, 14);
         expect(tokens.resolveTypeStyle('body2').fontSize, 14);
         expect(tokens.resolveTypeStyle('body1').fontSize, 14);
-        expect(tokens.resolveTypeStyle('mono').fontFamily, 'IBM Plex Mono');
+        expect(tokens.resolveTypeStyle('mono').fontFamily, JitteryFonts.plexMono);
         expect(tokens.resolveTypeStyle('unknown-token').fontSize, 14);
       },
     );
@@ -134,14 +147,17 @@ void main() {
       final g10 = CarbonThemeG10();
       final g90 = CarbonThemeG90();
       final g100 = CarbonThemeG100();
-      final epn = EpnCarbonTokens(Brightness.light);
+      const fifty = FiftyGramxTokens(Brightness.light);
 
       expect(white.backgroundPrimary, const Color(0xFFFFFFFF));
       expect(g10.backgroundPrimary, const Color(0xFFF4F4F4));
       expect(g90.backgroundPrimary, const Color(0xFF262626));
       expect(g100.backgroundPrimary, const Color(0xFF161616));
-      expect(epn.accent, const Color(0xFF6F4FA1));
-      expect(epn.focusBorder, const Color(0xFF6F4FA1));
+      expect(fifty.backgroundPrimary, const Color(0xFFF7F5F0));
+      expect(fifty.accent, const Color(0xFFA4451E));
+      expect(fifty.focusBorder, const Color(0xFFA4451E));
+      expect(fifty.headingMedium.fontFamily, JitteryFonts.spaceGrotesk);
+      expect(fifty.mono.fontFamily, JitteryFonts.plexMono);
     });
 
     test('resolves default component specs by id, alias, and EIC code', () {

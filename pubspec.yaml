@@ -18,4 +18,32 @@ dev_dependencies:
   flutter_lints: ^3.0.0
 
 flutter:
-  # No assets needed for core package 
+  # Fonts the design kits draw with (SIL OFL 1.1; licences in fonts/).
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: fonts/Inter-400.ttf
+        - asset: fonts/Inter-500.ttf
+          weight: 500
+        - asset: fonts/Inter-600.ttf
+          weight: 600
+    - family: Space Grotesk
+      fonts:
+        - asset: fonts/SpaceGrotesk-500.ttf
+          weight: 500
+        - asset: fonts/SpaceGrotesk-600.ttf
+          weight: 600
+    - family: IBM Plex Sans
+      fonts:
+        - asset: fonts/IBMPlexSans-300.ttf
+          weight: 300
+        - asset: fonts/IBMPlexSans-400.ttf
+        - asset: fonts/IBMPlexSans-600.ttf
+          weight: 600
+    - family: IBM Plex Mono
+      fonts:
+        - asset: fonts/IBMPlexMono-400.ttf
+        - asset: fonts/IBMPlexMono-500.ttf
+          weight: 500
+        - asset: fonts/IBMPlexMono-600.ttf
+          weight: 600

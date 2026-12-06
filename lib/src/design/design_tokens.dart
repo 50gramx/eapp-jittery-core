@@ -340,19 +340,27 @@ class DesignKitRegistry {
     _registerDefault(
       DesignKit(
         metadata: DesignKitMetadata(
-          id: 'epn-carbon',
-          displayName: 'EP&N Carbon',
+          id: '50gramx',
+          displayName: '50GRAMx',
           family: 'carbon',
-          sourceUrl: Uri.parse('https://carbondesignsystem.com/'),
+          sourceUrl: Uri.parse('https://50gramx.com/'),
           sourcePackage: '@carbon/themes',
-          sourceVersion: 'Carbon v11 theme roles + EP&N brand overlay',
-          themeId: 'epn-carbon',
+          sourceVersion: 'Carbon v11 theme roles + 50GRAMx brand values',
+          themeId: '50gramx-paper/50gramx-night',
           parentKitId: 'carbon',
-          aliases: const ['carbon-epn', 'ep-and-n-carbon'],
+          // `epn-carbon` was the first brand overlay (purple accent only, used
+          // by no contract); it is retired into this kit and kept as an alias.
+          aliases: const [
+            'fiftygramx',
+            '50gramx-carbon',
+            'epn-carbon',
+            'carbon-epn',
+            'ep-and-n-carbon',
+          ],
           hasBrandOverrides: true,
           conformanceLevel: DesignKitConformanceLevel.tokenComplete,
         ),
-        tokensBuilder: (brightness) => EpnCarbonTokens(brightness),
+        tokensBuilder: (brightness) => FiftyGramxTokens(brightness),
       ),
     );
   }
@@ -881,6 +889,28 @@ abstract class DesignTokens {
       contentPrimary.withOpacity(isDark ? 0.08 : 0.04);
   Color get loading => accentSubtle;
 
+  /// Text and icons drawn on the accent (or any filled data colour). Carbon's
+  /// `text-on-color` is white in every theme; a brand with a light accent in
+  /// dark mode overrides it.
+  Color get onAccent => Colors.white;
+
+  /// How an agent is marked (avatar square, agent-owned work).
+  Color get agent => contentPrimary;
+
+  /// Fully round ends (tags, chips, avatar pills).
+  double get radiusPill => 999;
+
+  /// Headings and display type; body stays on [fontFamily].
+  String? get displayFontFamily => fontFamily;
+
+  /// Keys, money, ids, code.
+  String? get monoFontFamily => mono.fontFamily;
+
+  /// Categorical colours for series, avatars and tags, in order. Carbon's
+  /// categorical palette (light / dark) by default.
+  List<Color> get dataPalette =>
+      isDark ? carbonCategoricalDark : carbonCategoricalLight;
+
   ColorTokenSet get colors => ColorTokenSet(
     background: backgroundPrimary,
     backgroundInverse: backgroundInverse,
@@ -992,8 +1022,8 @@ abstract class DesignTokens {
   /// The active token set from the nearest [DesignTokenScope], or level/light
   /// as a safe default when none is present.
   static DesignTokens of(BuildContext context) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<DesignTokenScope>();
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<DesignTokenScope>();
     return scope?.tokens ?? LevelTokens(Theme.of(context).brightness);
   }
 }
@@ -1133,6 +1163,18 @@ class CarbonTokens extends DesignTokens {
   CarbonGeneratedTheme get theme => _dark ? carbonThemeG100 : carbonThemeWhite;
   CarbonGeneratedTypeSet get typeSource => carbonTypeProductive;
 
+  /// The Carbon-family kit the engine installed for this eApp (pure Carbon or
+  /// a brand kit derived from it), else pure Carbon for the ambient
+  /// brightness. Every Carbon widget reads its tokens through this, so a
+  /// derived kit reaches the widgets and not only the tile frame.
+  static CarbonTokens of(BuildContext context) {
+    final scoped = context
+        .dependOnInheritedWidgetOfExactType<DesignTokenScope>()
+        ?.tokens;
+    if (scoped is CarbonTokens) return scoped;
+    return CarbonTokens(Theme.of(context).brightness);
+  }
+
   Color _color(int value) => Color(value);
 
   FontWeight _fontWeight(int value) {
@@ -1208,8 +1250,9 @@ class CarbonTokens extends DesignTokens {
       'productiveheading07' => 'heading07',
       _ => null,
     };
-    final target =
-        canonical == null ? normalized : _normalizeTypeName(canonical);
+    final target = canonical == null
+        ? normalized
+        : _normalizeTypeName(canonical);
     CarbonGeneratedTypeStyle? token;
     String? tokenName;
     for (final entry in typeSource.styles.entries) {
@@ -1221,10 +1264,18 @@ class CarbonTokens extends DesignTokens {
     }
     token ??= typeSource['body01'] ?? typeSource['bodyLong01'];
     tokenName ??= 'body01';
-    final isCode = _normalizeTypeName(tokenName).startsWith('code');
+    final normalizedName = _normalizeTypeName(tokenName);
+    final isCode = normalizedName.startsWith('code');
+    final isDisplay =
+        normalizedName.startsWith('heading') ||
+        normalizedName.startsWith('fluidheading') ||
+        normalizedName.startsWith('fluiddisplay') ||
+        normalizedName.startsWith('display');
     return _typeStyle(
       token!,
-      fontFamilyOverride: isCode ? 'IBM Plex Mono' : null,
+      fontFamilyOverride: isCode
+          ? JitteryFonts.plexMono
+          : (isDisplay ? displayFontFamily : null),
     );
   }
 
@@ -1332,7 +1383,7 @@ class CarbonTokens extends DesignTokens {
   Color get skeletonBackground => _color(theme.skeletonBackground);
 
   @override
-  String? get fontFamily => 'IBM Plex Sans';
+  String? get fontFamily => JitteryFonts.plexSans;
   @override
   TextStyle get displayLarge => resolveTypeStyle('heading06');
   @override
@@ -1450,26 +1501,204 @@ class CarbonThemeG100 extends CarbonTokens {
   CarbonGeneratedTheme get theme => carbonThemeG100;
 }
 
+/// Font families bundled with this package (`fonts/`, SIL Open Font Licence;
+/// the licence texts sit beside the files). A package font is named with the
+/// `packages/<package>/` prefix.
+abstract final class JitteryFonts {
+  static const String _p = 'packages/eapp_jittery_core/';
+  static const String inter = '${_p}Inter';
+  static const String spaceGrotesk = '${_p}Space Grotesk';
+  static const String plexSans = '${_p}IBM Plex Sans';
+  static const String plexMono = '${_p}IBM Plex Mono';
+}
+
+/// Carbon's categorical palette (`@carbon/colors`, categorical 1-10).
+const List<Color> carbonCategoricalLight = <Color>[
+  Color(0xFF6929C4),
+  Color(0xFF1192E8),
+  Color(0xFF005D5D),
+  Color(0xFF9F1853),
+  Color(0xFFFA4D56),
+  Color(0xFF570408),
+  Color(0xFF198038),
+  Color(0xFF002D9C),
+  Color(0xFFEE538B),
+  Color(0xFFB28600),
+];
+const List<Color> carbonCategoricalDark = <Color>[
+  Color(0xFF8A3FFC),
+  Color(0xFF33B1FF),
+  Color(0xFF007D79),
+  Color(0xFFFF7EB6),
+  Color(0xFFFA4D56),
+  Color(0xFFFFF1F1),
+  Color(0xFF6FDC8C),
+  Color(0xFF4589FF),
+  Color(0xFFD12771),
+  Color(0xFFD2A106),
+];
+
+/// 50GRAMx paper (light): the site's paper, ink and clay
+/// (`epn-operators-private/operators/portfolio/v1/design/tokens.json`).
+const fiftyGramxThemePaper = CarbonGeneratedTheme(
+  background: 0xFFF7F5F0,
+  backgroundInverse: 0xFF2B2722,
+  layer01: 0xFFFFFFFF,
+  layer02: 0xFFF7F5F0,
+  layer03: 0xFFFFFFFF,
+  field01: 0xFFFFFFFF,
+  field02: 0xFFF7F5F0,
+  textPrimary: 0xFF2B2722,
+  textSecondary: 0xFF57514A,
+  textPlaceholder: 0xFF686159,
+  textDisabled: 0x662B2722,
+  textInverse: 0xFFF7F5F0,
+  linkPrimary: 0xFFA4451E,
+  iconPrimary: 0xFF2B2722,
+  iconSecondary: 0xFF57514A,
+  iconDisabled: 0x402B2722,
+  iconInverse: 0xFFF7F5F0,
+  borderSubtle01: 0xFFDED7CB,
+  borderStrong01: 0xFF938C82,
+  borderInteractive: 0xFFA4451E,
+  borderDisabled: 0xFFDED7CB,
+  interactive: 0xFFA4451E,
+  supportSuccess: 0xFF296D53,
+  supportWarning: 0xFF7A5E10,
+  supportError: 0xFFA33A2F,
+  supportInfo: 0xFF2F5F8A,
+  focus: 0xFFA4451E,
+  overlay: 0x522B2722,
+  skeletonElement: 0xFFE7E0D4,
+  skeletonBackground: 0xFFEFEBE3,
+);
+
+/// 50GRAMx night (dark).
+const fiftyGramxThemeNight = CarbonGeneratedTheme(
+  background: 0xFF1C1A17,
+  backgroundInverse: 0xFFF1ECE4,
+  layer01: 0xFF262320,
+  layer02: 0xFF312D29,
+  layer03: 0xFF262320,
+  field01: 0xFF262320,
+  field02: 0xFF1C1A17,
+  textPrimary: 0xFFF1ECE4,
+  textSecondary: 0xFFBDB5AA,
+  textPlaceholder: 0xFF9D958B,
+  textDisabled: 0x66F1ECE4,
+  textInverse: 0xFF1C1A17,
+  linkPrimary: 0xFFE08A5F,
+  iconPrimary: 0xFFF1ECE4,
+  iconSecondary: 0xFFBDB5AA,
+  iconDisabled: 0x40F1ECE4,
+  iconInverse: 0xFF1C1A17,
+  borderSubtle01: 0xFF3A3531,
+  borderStrong01: 0xFF6C6761,
+  borderInteractive: 0xFFE08A5F,
+  borderDisabled: 0xFF3A3531,
+  interactive: 0xFFE08A5F,
+  supportSuccess: 0xFF6CC39B,
+  supportWarning: 0xFFD9B860,
+  supportError: 0xFFEC8A7F,
+  supportInfo: 0xFF86B4DF,
+  focus: 0xFFE08A5F,
+  overlay: 0x80000000,
+  skeletonElement: 0xFF312D29,
+  skeletonBackground: 0xFF262320,
+);
+
+/// The 50GRAMx kit: Carbon's grammar (roles, type scale, spacing, grid,
+/// component behaviour) with 50GRAMx values: paper and ink, the clay accent,
+/// Inter for text, Space Grotesk for headings, IBM Plex Mono for keys and
+/// money, rounded corners (4 / 8 / 12) and flat layers with a hairline.
+/// Pure `carbon` is unchanged by it.
 @immutable
-class EpnCarbonTokens extends CarbonTokens {
-  EpnCarbonTokens(Brightness brightness) : super(brightness);
+class FiftyGramxTokens extends CarbonTokens {
+  const FiftyGramxTokens(super.brightness);
+
+  bool get _night => brightness == Brightness.dark;
 
   @override
-  Color get accent => const Color(0xFF6F4FA1);
+  CarbonGeneratedTheme get theme =>
+      _night ? fiftyGramxThemeNight : fiftyGramxThemePaper;
+
   @override
-  Color get accentHover => const Color(0xFF583A84);
+  String? get fontFamily => JitteryFonts.inter;
   @override
-  Color get info => const Color(0xFF6F4FA1);
+  String? get displayFontFamily => JitteryFonts.spaceGrotesk;
+
   @override
-  Color get focusBorder => const Color(0xFF6F4FA1);
+  Color get accentHover =>
+      _night ? const Color(0xFFEA9D76) : const Color(0xFF8F3B18);
   @override
-  Color get borderInteractive => accent;
+  Color get onAccent => _night ? const Color(0xFF1C1A17) : Colors.white;
   @override
-  Color get interactive => accent;
+  Color get agent => contentPrimary;
+
+  // Tints: the design's own, not opacity guesses.
   @override
-  Color get supportInfo => info;
+  Color get accentSubtle =>
+      _night ? const Color(0xFF3A2A21) : const Color(0xFFF3E3DA);
   @override
-  Color get focus => focusBorder;
+  Color get selectedSurface => accentSubtle;
+  @override
+  Color get successSubtle =>
+      _night ? const Color(0xFF1F3329) : const Color(0xFFE3F1EA);
+  @override
+  Color get warningSubtle =>
+      _night ? const Color(0xFF352D18) : const Color(0xFFFBF3E0);
+  @override
+  Color get errorSubtle =>
+      _night ? const Color(0xFF3B2220) : const Color(0xFFF8E7E4);
+  @override
+  Color get infoSubtle =>
+      _night ? const Color(0xFF1E2B38) : const Color(0xFFE4EDF6);
+  @override
+  Color get backgroundHover =>
+      _night ? const Color(0xFF312D29) : const Color(0xFFE7E0D4);
+
+  @override
+  double get radiusSmall => 4;
+  @override
+  double get radiusMedium => 8;
+  @override
+  double get radiusLarge => 12;
+
+  @override
+  List<BoxShadow> get elevation1 => [
+    BoxShadow(
+      color: (_night ? Colors.black : const Color(0xFF2B2722)).withOpacity(
+        _night ? 0.4 : 0.06,
+      ),
+      blurRadius: 2,
+      offset: const Offset(0, 1),
+    ),
+  ];
+
+  /// Series and avatar colours drawn from the brand, then neighbours that
+  /// stay apart from it (each at least 3:1 against the page).
+  @override
+  List<Color> get dataPalette => _night
+      ? const <Color>[
+          Color(0xFFE08A5F),
+          Color(0xFF86B4DF),
+          Color(0xFF6CC39B),
+          Color(0xFFD9B860),
+          Color(0xFFB79CE0),
+          Color(0xFF6CC6CF),
+          Color(0xFFE08FB3),
+          Color(0xFFBDB5AA),
+        ]
+      : const <Color>[
+          Color(0xFFA4451E),
+          Color(0xFF2F5F8A),
+          Color(0xFF296D53),
+          Color(0xFF7A5E10),
+          Color(0xFF6B4C9A),
+          Color(0xFF1F6F78),
+          Color(0xFFA33A63),
+          Color(0xFF57514A),
+        ];
 }
 
 /// Makes a [DesignTokens] set available to descendants. The engine wraps a
