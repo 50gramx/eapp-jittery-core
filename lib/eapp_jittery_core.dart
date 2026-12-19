@@ -24,3 +24,5 @@ export 'src/composers/tile_composer.dart';
 export 'src/design/design_system.dart';
 export 'src/design/design_tokens.dart';
 export 'src/design/color_scheme.dart';export 'src/components/widgets/jittery_widget_tile.dart';
+
+export 'src/components/widgets/jittery_evo_live_panel.dart';

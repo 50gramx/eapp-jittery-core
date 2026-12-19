@@ -2,8 +2,9 @@
 
 import '../../design/design_system.dart';
 
-/// Engine tile sizes (doc 16 section 3.1): small 1x1, medium 2x1, large 2x2.
-enum WidgetTileSize { small, medium, large }
+/// Engine tile sizes (doc 16 section 3.1): small 1x1, medium 2x1, large 2x2,
+/// and tall 1x2 (founder answer 20 Dec: a fourth, tall size).
+enum WidgetTileSize { small, medium, large, tall }
 
 /// The five status levels a widget reads from its contract (doc 16 section 4).
 enum WidgetLevel { ok, info, attention, off, unknown }
@@ -24,7 +25,13 @@ class WidgetTokens {
     required this.attention,
     required this.off,
     required this.unknown,
+    this.ink = const Color(0xFF2B2722),
+    this.inkSubtle = const Color(0xFF6B6358),
   });
+
+  /// Text colour on [surface], and its subdued form (labels, metadata).
+  final Color ink;
+  final Color inkSubtle;
 
   final double radius;
   final Color surface;
@@ -47,6 +54,8 @@ class WidgetTokens {
     attention: Color(0xFF7A5E10),
     off: Color(0xFF8D8D8D),
     unknown: Color(0xFF938C82),
+    ink: Color(0xFF161616),
+    inkSubtle: Color(0xFF525252),
   );
 
   /// Level (warm, rounded): left dock by default (browser).
@@ -64,6 +73,24 @@ class WidgetTokens {
 
   static WidgetTokens forDesign(DesignSystem system) =>
       system == DesignSystem.carbon ? carbon : level;
+
+  /// The same language on a dark ground. One component, the tokens change.
+  WidgetTokens withBrightness(Brightness brightness) {
+    if (brightness == Brightness.light) return this;
+    return WidgetTokens(
+      radius: radius,
+      surface: const Color(0xFF1E1B17),
+      grid: const Color(0xFF3A342C),
+      dock: dock,
+      ok: ok,
+      info: info,
+      attention: attention,
+      off: off,
+      unknown: unknown,
+      ink: const Color(0xFFF2EEE6),
+      inkSubtle: const Color(0xFFB5A993),
+    );
+  }
 
   Color colorFor(WidgetLevel level) {
     switch (level) {
@@ -113,6 +140,8 @@ class JitteryWidgetTile extends StatelessWidget {
         return (2, 1);
       case WidgetTileSize.large:
         return (2, 2);
+      case WidgetTileSize.tall:
+        return (1, 2);
     }
   }
 
@@ -145,7 +174,7 @@ class JitteryWidgetTile extends StatelessWidget {
             if (showDetail) ...[
               const SizedBox(height: 4),
               Text(detail!,
-                  maxLines: size == WidgetTileSize.large ? 4 : 2,
+                  maxLines: size == WidgetTileSize.large || size == WidgetTileSize.tall ? 4 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12)),
             ],
