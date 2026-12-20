@@ -119,6 +119,7 @@ class JitteryWidgetTile extends StatelessWidget {
     this.detail,
     this.actionLabel,
     this.onAction,
+    this.onTap,
     this.design = DesignSystem.level,
   });
 
@@ -129,6 +130,9 @@ class JitteryWidgetTile extends StatelessWidget {
   final WidgetLevel level;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// Opens what the tile is about (the owning eApp's page or capability). Null: not tappable.
+  final VoidCallback? onTap;
   final DesignSystem design;
 
   /// Engine cell spans for the size (columns x rows).
@@ -150,10 +154,7 @@ class JitteryWidgetTile extends StatelessWidget {
     final tokens = WidgetTokens.forDesign(design);
     final edge = tokens.colorFor(level);
     final showDetail = detail != null && size != WidgetTileSize.small;
-    return Semantics(
-      container: true,
-      label: '$label: $value',
-      child: Container(
+    final body = Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: tokens.surface,
@@ -186,7 +187,18 @@ class JitteryWidgetTile extends StatelessWidget {
               ),
           ],
         ),
-      ),
+      );
+    return Semantics(
+      container: true,
+      label: '$label: $value',
+      child: onTap == null
+          ? body
+          : Material(
+              color: tokens.surface,
+              borderRadius: BorderRadius.circular(tokens.radius),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(key: const Key('widget-tile-tap'), onTap: onTap, child: body),
+            ),
     );
   }
 }

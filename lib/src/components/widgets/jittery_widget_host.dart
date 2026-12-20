@@ -53,14 +53,21 @@ class WidgetHostEntry {
     required this.id,
     required this.size,
     this.app,
+    this.sizes = const [],
   });
 
   /// Stable id (the tile's name-code, for example EAIT27910).
   final String id;
+
+  /// The size the tile starts at (the person can change it when [sizes] has more than one).
   final WidgetTileSize size;
 
   /// `org/app` that declared the tile, when it comes from an app's manifest.
   final String? app;
+
+  /// The sizes the person may pick, in the order the resize control cycles them.
+  /// Empty means the tile has only [size] (no resize control is shown).
+  final List<WidgetTileSize> sizes;
 }
 
 /// Builds the widget for one entry. Supplied by the host's mounter.
@@ -118,6 +125,42 @@ class JitteryWidgetHost extends StatefulWidget {
 
 class _JitteryWidgetHostState extends State<JitteryWidgetHost> {
   late bool _minimised = widget.initiallyMinimised;
+
+  /// The size the person picked for a tile this session, by tile id.
+  final Map<String, WidgetTileSize> _chosen = {};
+
+  /// Cycles a tile to the next size it allows (doc 16 section 7, answer 4: fixed sizes).
+  void _resize(WidgetHostEntry entry) {
+    final sizes = entry.sizes;
+    if (sizes.length < 2) return;
+    final at = sizes.indexOf(_chosen[entry.id] ?? entry.size);
+    setState(() => _chosen[entry.id] = sizes[(at + 1) % sizes.length]);
+  }
+
+  /// The tile at its current size, with the resize control on top when it has sizes to pick.
+  Widget _entryFrame(BuildContext context, WidgetHostEntry entry) {
+    final tile = widget.tileBuilder(context, entry);
+    if (entry.sizes.length < 2) return tile;
+    return Stack(
+      children: [
+        Positioned.fill(child: tile),
+        Positioned(
+          top: 0,
+          right: 0,
+          child: Tooltip(
+            message: 'Resize tile',
+            child: IconButton(
+              key: Key('resize-${entry.id}'),
+              visualDensity: VisualDensity.compact,
+              iconSize: 16,
+              icon: const Icon(Icons.open_in_full),
+              onPressed: () => _resize(entry),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   void _setMinimised(bool value) {
     setState(() => _minimised = value);
@@ -185,8 +228,11 @@ class _JitteryWidgetHostState extends State<JitteryWidgetHost> {
         ],
         _sectionTitle('Tiles', tokens),
         _TileGrid(
-          entries: widget.entries,
-          builder: widget.tileBuilder,
+          entries: [
+            for (final e in widget.entries)
+              WidgetHostEntry(id: e.id, size: _chosen[e.id] ?? e.size, app: e.app, sizes: e.sizes),
+          ],
+          builder: _entryFrame,
           spacing: kWidgetGap,
         ),
       ],
