@@ -46,6 +46,45 @@ class WidgetNeedItem {
   }
 }
 
+/// Where this device's gram answers from (doc 16 section 3.2, "Your gram"). The app
+/// reads it from its transport and passes it in; the kit only names it.
+enum WidgetGramRoute { thisMachine, inAppGram, edge, notConnected }
+
+extension WidgetGramRouteLabel on WidgetGramRoute {
+  /// The words a reader sees. Never "node", "daemon", "peer" or "edge" in a first line.
+  String get label {
+    switch (this) {
+      case WidgetGramRoute.thisMachine:
+        return 'This machine';
+      case WidgetGramRoute.inAppGram:
+        return 'In this app';
+      case WidgetGramRoute.edge:
+        return 'Through the network';
+      case WidgetGramRoute.notConnected:
+        return 'Not connected';
+    }
+  }
+}
+
+/// One "Recent" row: a notice the app recorded, folded when it repeats (doc 16 section 3.2).
+class WidgetRecentItem {
+  const WidgetRecentItem({
+    required this.app,
+    required this.text,
+    this.count = 1,
+    this.timeLabel,
+  });
+
+  final String app;
+  final String text;
+
+  /// Repeats folded into this row ("x3" when above one).
+  final int count;
+
+  /// A short time the caller formats, for example "14:05".
+  final String? timeLabel;
+}
+
 /// One tile slot the host lays out. The host never builds the tile itself:
 /// the caller's [WidgetTileBuilder] does, from the app's declared contract.
 class WidgetHostEntry {
@@ -71,7 +110,8 @@ class WidgetHostEntry {
 }
 
 /// Builds the widget for one entry. Supplied by the host's mounter.
-typedef WidgetTileBuilder = Widget Function(BuildContext context, WidgetHostEntry entry);
+typedef WidgetTileBuilder =
+    Widget Function(BuildContext context, WidgetHostEntry entry);
 
 /// Height of one engine row unit. Small and medium are one unit tall, large and tall two.
 const double kWidgetRowHeight = 118;
@@ -95,6 +135,11 @@ class JitteryWidgetHost extends StatefulWidget {
     this.width = 300,
     this.minimised,
     this.showHandle = true,
+    this.gramRoute,
+    this.gramPlace,
+    this.evoLive,
+    this.recent = const [],
+    this.openTabs,
   });
 
   /// The app's own screen, which the drawer sits beside.
@@ -126,6 +171,22 @@ class JitteryWidgetHost extends StatefulWidget {
   /// False hides the kit's own minimised handle, for an app that opens the drawer from
   /// its own handle. A minimised drawer then shows nothing over the child.
   final bool showHandle;
+
+  /// Where this device's gram answers from, and its place (pincode label). Null: not measured yet.
+  final WidgetGramRoute? gramRoute;
+  final String? gramPlace;
+
+  /// The Evo Live panel. Shown at the top of the drawer while it is open (doc 16 section 10.3).
+  final Widget? evoLive;
+
+  /// Last notices across the apps, newest first (doc 16 section 3.2: last 20).
+  final List<WidgetRecentItem> recent;
+
+  /// The browser's open tabs. Null for an eApp (the section is browser only).
+  final Widget? openTabs;
+
+  /// Phones and small tablets get a bottom sheet at 50% and 90% (doc 16 section 3.2).
+  static const double sheetBreakpoint = 700;
 
   /// The badge count the handle shows: every item that needs a person.
   static int badgeCountFor(List<WidgetNeedItem> items) => items.length;
@@ -212,52 +273,98 @@ class _JitteryWidgetHostState extends State<JitteryWidgetHost> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = WidgetTokens.forDesign(widget.design).withBrightness(Theme.of(context).brightness);
+    final tokens = WidgetTokens.forDesign(
+      widget.design,
+    ).withBrightness(Theme.of(context).brightness);
     final side = widget.dock ?? tokens.dock;
-    final alignment = side == WidgetDock.left ? Alignment.centerLeft : Alignment.centerRight;
+    final alignment = side == WidgetDock.left
+        ? Alignment.centerLeft
+        : Alignment.centerRight;
     final badge = JitteryWidgetHost.badgeCountFor(widget.needsYou);
 
     final Widget overlay = _minimised
         ? (!widget.showHandle
-            ? const SizedBox.shrink()
-            : Align(
-            key: const Key('widget-host-dock'),
-            alignment: alignment,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: _WidgetHandle(
-                badge: badge,
-                tokens: tokens,
-                onTap: () => _setMinimised(false),
-              ),
-            ),
-          ))
-        : Align(
-            key: const Key('widget-host-dock'),
-            alignment: alignment,
-            child: SizedBox(
-              width: widget.width,
-              child: Material(
-                color: tokens.surface,
-                child: SafeArea(
-                  child: _panel(context, tokens),
-                ),
-              ),
-            ),
-          );
+              ? const SizedBox.shrink()
+              : Align(
+                  key: const Key('widget-host-dock'),
+                  alignment: alignment,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: _WidgetHandle(
+                      badge: badge,
+                      tokens: tokens,
+                      onTap: () => _setMinimised(false),
+                    ),
+                  ),
+                ))
+        : (MediaQuery.of(context).size.width < sheetBreakpoint
+              ? _bottomSheet(context, tokens)
+              : Align(
+                  key: const Key('widget-host-dock'),
+                  alignment: alignment,
+                  child: SizedBox(
+                    width: widget.width,
+                    child: Material(
+                      color: tokens.surface,
+                      child: SafeArea(child: _panel(context, tokens)),
+                    ),
+                  ),
+                ));
 
     return Stack(children: [widget.child, overlay]);
   }
 
-  Widget _panel(BuildContext context, WidgetTokens tokens) {
+  /// The phone sheet: 50% of the screen, dragged to 90% (doc 16 section 3.2).
+  Widget _bottomSheet(BuildContext context, WidgetTokens tokens) {
+    return Align(
+      key: const Key('widget-host-dock'),
+      alignment: Alignment.bottomCenter,
+      child: DraggableScrollableSheet(
+        initialChildSize: 0.5,
+        minChildSize: 0.5,
+        maxChildSize: 0.9,
+        snap: true,
+        snapSizes: const [0.5, 0.9],
+        builder: (context, controller) => Material(
+          color: tokens.surface,
+          elevation: 8,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(tokens.radius),
+          ),
+          child: SafeArea(
+            child: _panel(context, tokens, controller: controller),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Sections in doc 16 order: Evo Live (when open), Your gram, Needs you, This app,
+  /// Recent, Open tabs (browser only).
+  Widget _panel(
+    BuildContext context,
+    WidgetTokens tokens, {
+    ScrollController? controller,
+  }) {
     return ListView(
+      controller: controller,
       padding: const EdgeInsets.all(16),
       children: [
+        if (widget.evoLive != null) ...[
+          widget.evoLive!,
+          const SizedBox(height: 12),
+        ],
         Row(
           children: [
             Expanded(
-              child: Text('Gram drawer',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: tokens.inkSubtle)),
+              child: Text(
+                'Gram drawer',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.inkSubtle,
+                ),
+              ),
             ),
             IconButton(
               tooltip: 'Minimise',
@@ -266,34 +373,70 @@ class _JitteryWidgetHostState extends State<JitteryWidgetHost> {
             ),
           ],
         ),
+        _sectionTitle('Your gram', tokens),
+        _GramRouteRow(
+          route: widget.gramRoute,
+          place: widget.gramPlace,
+          tokens: tokens,
+        ),
         if (widget.needsYou.isNotEmpty) ...[
           _sectionTitle('Needs you', tokens),
-          for (final item in widget.needsYou) _NeedRow(item: item, tokens: tokens),
-          const SizedBox(height: 12),
+          for (final item in widget.needsYou)
+            _NeedRow(item: item, tokens: tokens),
         ],
-        _sectionTitle('Tiles', tokens),
-        _TileGrid(
-          entries: [
-            for (final e in widget.entries)
-              WidgetHostEntry(id: e.id, size: _chosen[e.id] ?? e.size, app: e.app, sizes: e.sizes),
-          ],
-          builder: _entryFrame,
-          spacing: kWidgetGap,
-        ),
+        if (widget.entries.isNotEmpty) ...[
+          _sectionTitle('This app', tokens),
+          _TileGrid(
+            entries: [
+              for (final e in widget.entries)
+                WidgetHostEntry(
+                  id: e.id,
+                  size: _chosen[e.id] ?? e.size,
+                  app: e.app,
+                  sizes: e.sizes,
+                ),
+            ],
+            builder: _entryFrame,
+            spacing: kWidgetGap,
+          ),
+        ],
+        _sectionTitle('Recent', tokens),
+        if (widget.recent.isEmpty)
+          Text(
+            'Nothing recent.',
+            style: TextStyle(fontSize: 13, color: tokens.inkSubtle),
+          )
+        else
+          for (final r in widget.recent) _RecentRow(item: r, tokens: tokens),
+        if (widget.openTabs != null) ...[
+          _sectionTitle('Open tabs', tokens),
+          widget.openTabs!,
+        ],
       ],
     );
   }
 
   Widget _sectionTitle(String text, WidgetTokens tokens) => Padding(
-        padding: const EdgeInsets.only(top: 8, bottom: 6),
-        child: Text(text.toUpperCase(),
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.4, color: tokens.inkSubtle)),
-      );
+    padding: const EdgeInsets.only(top: 8, bottom: 6),
+    child: Text(
+      text.toUpperCase(),
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.4,
+        color: tokens.inkSubtle,
+      ),
+    ),
+  );
 }
 
 /// The minimised handle: 56 px, with a badge when something needs the person.
 class _WidgetHandle extends StatelessWidget {
-  const _WidgetHandle({required this.badge, required this.tokens, required this.onTap});
+  const _WidgetHandle({
+    required this.badge,
+    required this.tokens,
+    required this.onTap,
+  });
 
   final int badge;
   final WidgetTokens tokens;
@@ -303,7 +446,9 @@ class _WidgetHandle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: badge == 0 ? 'Open the gram drawer' : 'Open the gram drawer, $badge need you',
+      label: badge == 0
+          ? 'Open the gram drawer'
+          : 'Open the gram drawer, $badge need you',
       child: Stack(
         key: const Key('widget-host-handle'),
         clipBehavior: Clip.none,
@@ -329,8 +474,18 @@ class _WidgetHandle extends StatelessWidget {
               child: Container(
                 key: const Key('widget-host-badge'),
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(color: tokens.attention, borderRadius: BorderRadius.circular(10)),
-                child: Text('$badge', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                decoration: BoxDecoration(
+                  color: tokens.attention,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$badge',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
         ],
@@ -348,7 +503,9 @@ class _NeedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // A running turn asks nothing of the person (info); approvals and failures do (attention).
-    final edge = item.kind == WidgetNeedKind.running ? tokens.info : tokens.attention;
+    final edge = item.kind == WidgetNeedKind.running
+        ? tokens.info
+        : tokens.attention;
     return Container(
       key: Key('needs-you-${item.key}'),
       margin: const EdgeInsets.only(bottom: 8),
@@ -361,14 +518,23 @@ class _NeedRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${item.kindLabel} · ${item.app}',
-              style: TextStyle(fontSize: 11, color: tokens.inkSubtle, fontWeight: FontWeight.w600)),
+          Text(
+            '${item.kindLabel} · ${item.app}',
+            style: TextStyle(
+              fontSize: 11,
+              color: tokens.inkSubtle,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: 4),
           Text(item.text, style: TextStyle(fontSize: 13, color: tokens.ink)),
           if (item.actionLabel != null && item.onAction != null)
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton(onPressed: item.onAction, child: Text(item.actionLabel!)),
+              child: TextButton(
+                onPressed: item.onAction,
+                child: Text(item.actionLabel!),
+              ),
             ),
         ],
       ),
@@ -378,14 +544,19 @@ class _NeedRow extends StatelessWidget {
 
 /// Lays small and tall tiles two to a row, medium and large full width.
 class _TileGrid extends StatelessWidget {
-  const _TileGrid({required this.entries, required this.builder, required this.spacing});
+  const _TileGrid({
+    required this.entries,
+    required this.builder,
+    required this.spacing,
+  });
 
   final List<WidgetHostEntry> entries;
   final WidgetTileBuilder builder;
   final double spacing;
 
   static double _heightFor(WidgetTileSize size) =>
-      (JitteryWidgetTile.spanFor(size).$2) * kWidgetRowHeight + (JitteryWidgetTile.spanFor(size).$2 - 1) * kWidgetGap;
+      (JitteryWidgetTile.spanFor(size).$2) * kWidgetRowHeight +
+      (JitteryWidgetTile.spanFor(size).$2 - 1) * kWidgetGap;
 
   @override
   Widget build(BuildContext context) {
@@ -394,37 +565,42 @@ class _TileGrid extends StatelessWidget {
 
     void flushHalves() {
       if (pending.isEmpty) return;
-      rows.add(Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < pending.length; i++) ...[
-            if (i > 0) SizedBox(width: spacing),
-            Expanded(
-              child: SizedBox(
-                height: _heightFor(pending[i].size),
-                child: builder(context, pending[i]),
+      rows.add(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < pending.length; i++) ...[
+              if (i > 0) SizedBox(width: spacing),
+              Expanded(
+                child: SizedBox(
+                  height: _heightFor(pending[i].size),
+                  child: builder(context, pending[i]),
+                ),
               ),
-            ),
+            ],
+            if (pending.length == 1) Expanded(child: const SizedBox()),
           ],
-          if (pending.length == 1) Expanded(child: const SizedBox()),
-        ],
-      ));
+        ),
+      );
       rows.add(SizedBox(height: spacing));
       pending = <WidgetHostEntry>[];
     }
 
     for (final entry in entries) {
-      if (entry.size == WidgetTileSize.small || entry.size == WidgetTileSize.tall) {
+      if (entry.size == WidgetTileSize.small ||
+          entry.size == WidgetTileSize.tall) {
         pending.add(entry);
         if (pending.length == 2) flushHalves();
         continue;
       }
       flushHalves();
-      rows.add(SizedBox(
-        height: _heightFor(entry.size),
-        width: double.infinity,
-        child: builder(context, entry),
-      ));
+      rows.add(
+        SizedBox(
+          height: _heightFor(entry.size),
+          width: double.infinity,
+          child: builder(context, entry),
+        ),
+      );
       rows.add(SizedBox(height: spacing));
     }
     flushHalves();
@@ -433,6 +609,107 @@ class _TileGrid extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: rows,
+    );
+  }
+}
+
+/// "Your gram": the route this device answers through, from the app's transport state.
+class _GramRouteRow extends StatelessWidget {
+  const _GramRouteRow({
+    required this.route,
+    required this.place,
+    required this.tokens,
+  });
+
+  final WidgetGramRoute? route;
+  final String? place;
+  final WidgetTokens tokens;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = route;
+    final Color dot = r == null
+        ? tokens.unknown
+        : r == WidgetGramRoute.notConnected
+        ? tokens.attention
+        : tokens.ok;
+    final text = r == null ? 'Not measured yet' : r.label;
+    return Container(
+      key: const Key('widget-host-gram-route'),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(tokens.radius),
+        border: Border.all(color: tokens.grid),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 13,
+                color: tokens.ink,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          if (place != null && place!.isNotEmpty)
+            Text(
+              place!,
+              style: TextStyle(
+                fontSize: 12,
+                color: tokens.inkSubtle,
+                fontFamily: 'monospace',
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One "Recent" row. Repeats show their count; the time is the caller's label.
+class _RecentRow extends StatelessWidget {
+  const _RecentRow({required this.item, required this.tokens});
+
+  final WidgetRecentItem item;
+  final WidgetTokens tokens;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: tokens.grid)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [
+              item.app,
+              if (item.timeLabel != null) item.timeLabel!,
+              if (item.count > 1) 'x${item.count}',
+            ].join(' · '),
+            style: TextStyle(
+              fontSize: 11,
+              color: tokens.inkSubtle,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(item.text, style: TextStyle(fontSize: 13, color: tokens.ink)),
+        ],
+      ),
     );
   }
 }
