@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'carbon_generated_tokens.dart';
 import 'design_system.dart';
+import 'motion_scale.dart';
 
 enum DesignKitConformanceLevel {
   experimental,
@@ -851,9 +852,9 @@ abstract class DesignTokens {
   double get space8 => space6 + space4;
 
   // dignified beats). Animations read tokens instead of hardcoding Durations.
-  Duration get durationFast => const Duration(milliseconds: 110);
-  Duration get durationModerate => const Duration(milliseconds: 240);
-  Duration get durationSlow => const Duration(milliseconds: 400);
+  Duration get durationFast => JitteryMotion.fast;
+  Duration get durationModerate => JitteryMotion.moderate;
+  Duration get durationSlow => JitteryMotion.slow;
   Curve get easingStandard => Curves.easeInOutCubic;
   Curve get easingEntrance => Curves.easeOutCubic;
 

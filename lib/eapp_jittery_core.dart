@@ -23,7 +23,9 @@ export 'src/composers/tile_composer.dart';
 // Export design-system token layer (SA-UI-1/2)
 export 'src/design/design_system.dart';
 export 'src/design/design_tokens.dart';
-export 'src/design/color_scheme.dart';export 'src/components/widgets/jittery_widget_tile.dart';
+export 'src/design/color_scheme.dart';
+export 'src/design/motion_scale.dart';
+export 'src/design/haptics.dart';export 'src/components/widgets/jittery_widget_tile.dart';
 
 export 'src/components/widgets/jittery_evo_live_panel.dart';
 
