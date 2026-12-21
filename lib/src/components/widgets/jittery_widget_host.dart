@@ -297,7 +297,7 @@ class _JitteryWidgetHostState extends State<JitteryWidgetHost> {
                     ),
                   ),
                 ))
-        : (MediaQuery.of(context).size.width < sheetBreakpoint
+        : (MediaQuery.of(context).size.width < JitteryWidgetHost.sheetBreakpoint
               ? _bottomSheet(context, tokens)
               : Align(
                   key: const Key('widget-host-dock'),
