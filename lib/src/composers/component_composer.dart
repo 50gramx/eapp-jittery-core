@@ -233,6 +233,11 @@ abstract class JitteryComponentComposer {
     String semantic = 'neutral',
     double? size,
   }) {
+    // An icon-only control has no visible text: its tooltip is its accessible name.
+    assert(
+      tooltip != null && tooltip.isNotEmpty,
+      'An icon-only control needs a tooltip; it is the label screen readers announce.',
+    );
     return Builder(
       builder: (context) {
         final t = resolveTokens(context);
@@ -691,7 +696,17 @@ class _ComposerIconButtonState extends State<_ComposerIconButton> {
       ),
     );
 
-    if (widget.tooltip == null) return button;
-    return Tooltip(message: widget.tooltip!, child: button);
+    // One named button for assistive tech: the icon itself is excluded, the
+    // tooltip text is the name, and the press action is exposed.
+    final named = Semantics(
+      button: true,
+      enabled: true,
+      label: widget.tooltip,
+      onTap: widget.onPressed,
+      excludeSemantics: true,
+      child: button,
+    );
+    if (widget.tooltip == null) return named;
+    return Tooltip(message: widget.tooltip!, child: named);
   }
 }

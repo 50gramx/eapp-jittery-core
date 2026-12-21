@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../design/design_system.dart';
+import '../../design/type_scale.dart';
 import 'jittery_widget_tile.dart';
 
 /// Voice state shown in the Evo Live header (doc 16 section 10.3).
@@ -161,8 +162,8 @@ class JitteryEvoLivePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = WidgetTokens.forDesign(design).withBrightness(brightness);
-    final textStyle = TextStyle(color: t.ink, fontSize: 14);
-    final subtle = TextStyle(color: t.inkSubtle, fontSize: 12);
+    final textStyle = TextStyle(color: t.ink, fontSize: JitteryTypeSize.body);
+    final subtle = TextStyle(color: t.inkSubtle, fontSize: JitteryTypeSize.label);
     return Semantics(
       container: true,
       label: 'Evo Live, ${voiceStateWord(voiceState)}',
@@ -241,7 +242,7 @@ class JitteryEvoLivePanel extends StatelessWidget {
                   ),
                   child: Text(
                     talkEnabled ? 'Hold to talk' : 'Call not on yet',
-                    style: TextStyle(color: talkEnabled ? t.ink : t.inkSubtle, fontSize: 14),
+                    style: TextStyle(color: talkEnabled ? t.ink : t.inkSubtle, fontSize: JitteryTypeSize.body),
                   ),
                 ),
               ),
@@ -275,17 +276,17 @@ class _TranscriptRow extends StatelessWidget {
         children: [
           Row(children: [
             Text(line.speakerLabel,
-                style: TextStyle(color: tokens.inkSubtle, fontSize: 11, fontWeight: FontWeight.w600)),
+                style: TextStyle(color: tokens.inkSubtle, fontSize: JitteryTypeSize.caption, fontWeight: FontWeight.w600)),
             if (line.language != null) ...[
               const SizedBox(width: 6),
-              Text(line.language!, style: TextStyle(color: tokens.inkSubtle, fontSize: 11)),
+              Text(line.language!, style: TextStyle(color: tokens.inkSubtle, fontSize: JitteryTypeSize.caption)),
             ],
           ]),
           Text(
             body,
             style: TextStyle(
               color: partial ? tokens.inkSubtle : tokens.ink,
-              fontSize: 14,
+              fontSize: JitteryTypeSize.body,
               fontStyle: partial ? FontStyle.italic : FontStyle.normal,
             ),
           ),
@@ -318,13 +319,13 @@ class _StepRow extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(step.name, style: TextStyle(color: tokens.ink, fontSize: 13)),
-            Text(step.server, style: TextStyle(color: tokens.inkSubtle, fontSize: 11, fontFamily: 'monospace')),
+            Text(step.name, style: TextStyle(color: tokens.ink, fontSize: JitteryTypeSize.body)),
+            Text(step.server, style: TextStyle(color: tokens.inkSubtle, fontSize: JitteryTypeSize.caption, fontFamily: 'monospace')),
             if (step.measured != null)
-              Text(step.measured!, style: TextStyle(color: tokens.inkSubtle, fontSize: 11)),
+              Text(step.measured!, style: TextStyle(color: tokens.inkSubtle, fontSize: JitteryTypeSize.caption)),
           ]),
         ),
-        if (amount != null) Text(amount, style: TextStyle(color: tokens.ink, fontSize: 12)),
+        if (amount != null) Text(amount, style: JitteryType.cell(color: tokens.ink, numeric: true)),
       ]),
     );
   }
@@ -348,11 +349,11 @@ class _ApprovalTile extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Needs you: ${card.title}',
-            style: TextStyle(color: tokens.ink, fontWeight: FontWeight.w600, fontSize: 13)),
+            style: TextStyle(color: tokens.ink, fontWeight: FontWeight.w600, fontSize: JitteryTypeSize.body)),
         const SizedBox(height: 4),
-        Text(card.willHappen, style: TextStyle(color: tokens.ink, fontSize: 12)),
-        Text('Cost: ${card.cost}', style: TextStyle(color: tokens.inkSubtle, fontSize: 12)),
-        Text('Reaches: ${card.reaches}', style: TextStyle(color: tokens.inkSubtle, fontSize: 12)),
+        Text(card.willHappen, style: TextStyle(color: tokens.ink, fontSize: JitteryTypeSize.label)),
+        Text('Cost: ${card.cost}', style: TextStyle(color: tokens.inkSubtle, fontSize: JitteryTypeSize.label)),
+        Text('Reaches: ${card.reaches}', style: TextStyle(color: tokens.inkSubtle, fontSize: JitteryTypeSize.label)),
         const SizedBox(height: 6),
         Wrap(spacing: 8, children: [
           FilledButton(onPressed: card.onApprove, child: const Text('Approve')),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../design/design_system.dart';
+import '../../design/type_scale.dart';
 import 'jittery_widget_tile.dart';
 
 /// What kind of thing needs the person (doc 16 section 3.2, "Needs you").
@@ -360,7 +361,7 @@ class _JitteryWidgetHostState extends State<JitteryWidgetHost> {
               child: Text(
                 'Gram drawer',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: JitteryTypeSize.label,
                   fontWeight: FontWeight.w600,
                   color: tokens.inkSubtle,
                 ),
@@ -404,7 +405,7 @@ class _JitteryWidgetHostState extends State<JitteryWidgetHost> {
         if (widget.recent.isEmpty)
           Text(
             'Nothing recent.',
-            style: TextStyle(fontSize: 13, color: tokens.inkSubtle),
+            style: TextStyle(fontSize: JitteryTypeSize.body, color: tokens.inkSubtle),
           )
         else
           for (final r in widget.recent) _RecentRow(item: r, tokens: tokens),
@@ -421,7 +422,7 @@ class _JitteryWidgetHostState extends State<JitteryWidgetHost> {
     child: Text(
       text.toUpperCase(),
       style: TextStyle(
-        fontSize: 11,
+        fontSize: JitteryTypeSize.caption,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.4,
         color: tokens.inkSubtle,
@@ -482,7 +483,7 @@ class _WidgetHandle extends StatelessWidget {
                   '$badge',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 11,
+                    fontSize: JitteryTypeSize.caption,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -521,13 +522,13 @@ class _NeedRow extends StatelessWidget {
           Text(
             '${item.kindLabel} · ${item.app}',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: JitteryTypeSize.caption,
               color: tokens.inkSubtle,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 4),
-          Text(item.text, style: TextStyle(fontSize: 13, color: tokens.ink)),
+          Text(item.text, style: TextStyle(fontSize: JitteryTypeSize.body, color: tokens.ink)),
           if (item.actionLabel != null && item.onAction != null)
             Align(
               alignment: Alignment.centerLeft,
@@ -655,7 +656,7 @@ class _GramRouteRow extends StatelessWidget {
             child: Text(
               text,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: JitteryTypeSize.body,
                 color: tokens.ink,
                 fontWeight: FontWeight.w600,
               ),
@@ -665,7 +666,7 @@ class _GramRouteRow extends StatelessWidget {
             Text(
               place!,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: JitteryTypeSize.label,
                 color: tokens.inkSubtle,
                 fontFamily: 'monospace',
               ),
@@ -701,13 +702,13 @@ class _RecentRow extends StatelessWidget {
               if (item.count > 1) 'x${item.count}',
             ].join(' · '),
             style: TextStyle(
-              fontSize: 11,
+              fontSize: JitteryTypeSize.caption,
               color: tokens.inkSubtle,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 2),
-          Text(item.text, style: TextStyle(fontSize: 13, color: tokens.ink)),
+          Text(item.text, style: TextStyle(fontSize: JitteryTypeSize.body, color: tokens.ink)),
         ],
       ),
     );

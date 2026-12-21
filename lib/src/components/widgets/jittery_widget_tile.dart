@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 
 import '../../design/design_system.dart';
+import '../../design/type_scale.dart';
 
 /// Engine tile sizes (doc 16 section 3.1): small 1x1, medium 2x1, large 2x2,
 /// and tall 1x2 (founder answer 20 Dec: a fourth, tall size).
@@ -154,7 +155,7 @@ class JitteryWidgetTile extends StatelessWidget {
     final tokens = WidgetTokens.forDesign(design);
     final edge = tokens.colorFor(level);
     final showDetail = detail != null && size != WidgetTileSize.small;
-    final body = Container(
+    final body = JitteryTextScale.capped(context, child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: tokens.surface,
@@ -166,18 +167,18 @@ class JitteryWidgetTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.max,
           children: [
             Text(label.toUpperCase(),
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.4)),
+                style: JitteryType.caption().copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.4)),
             const SizedBox(height: 6),
             Text(value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+                style: JitteryType.figure()),
             if (showDetail) ...[
               const SizedBox(height: 4),
               Text(detail!,
                   maxLines: size == WidgetTileSize.large || size == WidgetTileSize.tall ? 4 : 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12)),
+                  style: JitteryType.label(weight: FontWeight.w400)),
             ],
             const Spacer(),
             if (actionLabel != null && onAction != null && size != WidgetTileSize.small)
@@ -187,7 +188,7 @@ class JitteryWidgetTile extends StatelessWidget {
               ),
           ],
         ),
-      );
+      ));
     return Semantics(
       container: true,
       label: '$label: $value',
