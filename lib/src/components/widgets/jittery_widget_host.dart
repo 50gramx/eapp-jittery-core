@@ -93,6 +93,8 @@ class JitteryWidgetHost extends StatefulWidget {
     this.initiallyMinimised = false,
     this.onMinimisedChanged,
     this.width = 300,
+    this.minimised,
+    this.showHandle = true,
   });
 
   /// The app's own screen, which the drawer sits beside.
@@ -116,6 +118,15 @@ class JitteryWidgetHost extends StatefulWidget {
 
   final double width;
 
+  /// Optional external control of the minimised state (true = minimised). The app's own
+  /// handle (for example the Evo handle) can open and close the drawer through it. When
+  /// given, its value is the source of truth from the first build.
+  final ValueNotifier<bool>? minimised;
+
+  /// False hides the kit's own minimised handle, for an app that opens the drawer from
+  /// its own handle. A minimised drawer then shows nothing over the child.
+  final bool showHandle;
+
   /// The badge count the handle shows: every item that needs a person.
   static int badgeCountFor(List<WidgetNeedItem> items) => items.length;
 
@@ -124,7 +135,7 @@ class JitteryWidgetHost extends StatefulWidget {
 }
 
 class _JitteryWidgetHostState extends State<JitteryWidgetHost> {
-  late bool _minimised = widget.initiallyMinimised;
+  late bool _minimised = widget.minimised?.value ?? widget.initiallyMinimised;
 
   /// The size the person picked for a tile this session, by tile id.
   final Map<String, WidgetTileSize> _chosen = {};
@@ -162,8 +173,40 @@ class _JitteryWidgetHostState extends State<JitteryWidgetHost> {
     );
   }
 
+  @override
+  void initState() {
+    super.initState();
+    widget.minimised?.addListener(_onExternal);
+  }
+
+  @override
+  void didUpdateWidget(covariant JitteryWidgetHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.minimised != widget.minimised) {
+      oldWidget.minimised?.removeListener(_onExternal);
+      widget.minimised?.addListener(_onExternal);
+      _minimised = widget.minimised?.value ?? _minimised;
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.minimised?.removeListener(_onExternal);
+    super.dispose();
+  }
+
+  void _onExternal() {
+    final value = widget.minimised?.value;
+    if (value == null || value == _minimised) return;
+    setState(() => _minimised = value);
+    widget.onMinimisedChanged?.call(value);
+  }
+
   void _setMinimised(bool value) {
     setState(() => _minimised = value);
+    if (widget.minimised != null && widget.minimised!.value != value) {
+      widget.minimised!.value = value;
+    }
     widget.onMinimisedChanged?.call(value);
   }
 
@@ -175,7 +218,9 @@ class _JitteryWidgetHostState extends State<JitteryWidgetHost> {
     final badge = JitteryWidgetHost.badgeCountFor(widget.needsYou);
 
     final Widget overlay = _minimised
-        ? Align(
+        ? (!widget.showHandle
+            ? const SizedBox.shrink()
+            : Align(
             key: const Key('widget-host-dock'),
             alignment: alignment,
             child: Padding(
@@ -186,7 +231,7 @@ class _JitteryWidgetHostState extends State<JitteryWidgetHost> {
                 onTap: () => _setMinimised(false),
               ),
             ),
-          )
+          ))
         : Align(
             key: const Key('widget-host-dock'),
             alignment: alignment,
