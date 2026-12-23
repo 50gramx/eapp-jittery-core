@@ -680,6 +680,43 @@ class ComponentSpecRegistry {
           'https://carbondesignsystem.com/guidelines/2x-grid/overview/',
         ),
       ),
+      // EIC1045: sprint board. Cards in columns; drag, "Move to" and keys move a card.
+      ComponentSpec(
+        id: 'board',
+        primitive: 'board',
+        componentCode: 1045,
+        aliases: const ['kanban-board', 'sprint-board'],
+        supportedStates: const {
+          ComponentInteractionState.enabled,
+          ComponentInteractionState.hover,
+          ComponentInteractionState.focus,
+          ComponentInteractionState.active,
+          ComponentInteractionState.disabled,
+          ComponentInteractionState.selected,
+          ComponentInteractionState.loading,
+        },
+      ),
+      // EIC1046: tabs with counts; the choice is kept per tab row id.
+      ComponentSpec(
+        id: 'count-tabs',
+        primitive: 'tabs',
+        componentCode: 1046,
+        aliases: const ['tabs-with-counts'],
+        supportedStates: const {
+          ComponentInteractionState.enabled,
+          ComponentInteractionState.hover,
+          ComponentInteractionState.focus,
+          ComponentInteractionState.selected,
+        },
+      ),
+      // EIC1047: a count on a badge (rail and top-bar entries).
+      ComponentSpec(
+        id: 'count-badge',
+        primitive: 'badge',
+        componentCode: 1047,
+        aliases: const ['nav-badge'],
+        supportedStates: const {ComponentInteractionState.enabled},
+      ),
     ]) {
       register(spec);
     }
