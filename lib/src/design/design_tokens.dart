@@ -696,6 +696,35 @@ class ComponentSpecRegistry {
           ComponentInteractionState.loading,
         },
       ),
+      // EIC1048: a side panel on the web, a bottom sheet on a phone.
+      ComponentSpec(
+        id: 'panel',
+        primitive: 'panel',
+        componentCode: 1048,
+        aliases: const ['side-panel', 'sheet'],
+        supportedStates: const {
+          ComponentInteractionState.enabled,
+          ComponentInteractionState.hover,
+          ComponentInteractionState.focus,
+          ComponentInteractionState.active,
+          ComponentInteractionState.loading,
+        },
+      ),
+      // EIC1049: a timeline or roadmap: swimlanes over quarters, or a list on a phone.
+      ComponentSpec(
+        id: 'timeline',
+        primitive: 'timeline',
+        componentCode: 1049,
+        aliases: const ['roadmap'],
+        supportedStates: const {
+          ComponentInteractionState.enabled,
+          ComponentInteractionState.hover,
+          ComponentInteractionState.focus,
+          ComponentInteractionState.active,
+          ComponentInteractionState.selected,
+          ComponentInteractionState.loading,
+        },
+      ),
       // EIC1046: tabs with counts; the choice is kept per tab row id.
       ComponentSpec(
         id: 'count-tabs',
